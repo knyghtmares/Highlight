@@ -7,4 +7,3 @@ Herbs and mining veins are enabled by default. Mailboxes, trainer types, vendor 
 Highlight keeps the existing wide Interact angle, caps a range over 15 yards, and enables outlines if they were off. It does not add a marker to every NPC in a town and does not override WoW's targeting or line-of-sight behavior.
 
 /highlight off restores settings Highlight owns if their values have not since been changed elsewhere. /highlight on enables it. /highlight status reports the current target category and client setting values.
-
