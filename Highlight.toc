@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Highlight
+## Notes: Choose which nearby Interact targets show WoW's native icon
+## Version: 1.1.2
+## IconTexture: Interface\AddOns\Highlight\Media\HighlightIcon
+## SavedVariables: NativeHerbHighlightDB
+## SavedVariablesPerCharacter: NativeHerbHighlightCharacterDB
+## OptionalDeps: SourceSeekDB, QuestieDB, GatherMate2, FindNodesForever
+
+Categories.lua
+Highlight.lua
+Settings.lua
+
