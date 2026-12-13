@@ -8,5 +8,3 @@ Highlight keeps the existing wide Interact angle, caps a range over 15 yards, an
 
 /highlight off restores settings Highlight owns if their values have not since been changed elsewhere. /highlight on enables it. /highlight status reports the current target category and client setting values.
 
-Restart WoW after installation or after replacing Native Herb Highlight with Highlight. Do not run both folders at once.
-
