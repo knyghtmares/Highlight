@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Highlight
 ## Notes: Choose which nearby Interact targets show WoW's native icon
-## Version: 1.1.3
+## Version: 1.1.6
 ## IconTexture: Interface\AddOns\Highlight\Media\HighlightIcon
 ## SavedVariables: NativeHerbHighlightDB
 ## SavedVariablesPerCharacter: NativeHerbHighlightCharacterDB

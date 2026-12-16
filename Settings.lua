@@ -1,5 +1,5 @@
 local _, ns = ...
-local menu, master
+local menu, master, rangeSlider, rangeLabel
 local boxes = {}
 
 local function makeCheckbox(frame, label, x, y, callback)
@@ -15,6 +15,9 @@ end
 function ns.refreshMenu()
     if not menu then return end
     master:SetChecked(ns.db.enabled)
+    rangeSlider:SetValue(ns.db.range)
+    rangeSlider:SetEnabled(ns.db.enabled)
+    rangeLabel:SetText(("Highlight range: %d yd"):format(ns.db.range))
     for key, box in pairs(boxes) do
         box:SetChecked(ns.db.categories[key])
         box:SetEnabled(ns.db.enabled)
@@ -23,7 +26,7 @@ end
 
 local function createMenu()
     menu = CreateFrame("Frame", "HighlightSettingsPanel", UIParent, "BackdropTemplate")
-    menu:SetSize(553, 440)
+    menu:SetSize(553, 488)
     menu:SetPoint("CENTER")
     menu:SetFrameStrata("DIALOG")
     menu:SetClampedToScreen(true)
@@ -48,11 +51,29 @@ local function createMenu()
         ns.refreshMenu()
     end)
 
+    rangeLabel = menu:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    rangeLabel:SetPoint("TOPLEFT", 20, -83)
+    rangeSlider = CreateFrame("Slider", "HighlightRangeSlider", menu, "OptionsSliderTemplate")
+    rangeSlider:SetPoint("TOPLEFT", 20, -105)
+    rangeSlider:SetSize(510, 17)
+    rangeSlider:SetMinMaxValues(ns.minRange, ns.maxRange)
+    rangeSlider:SetValueStep(1)
+    rangeSlider:SetObeyStepOnDrag(true)
+    rangeSlider:SetValue(ns.db.range)
+    rangeSlider:SetScript("OnValueChanged", function(_, value)
+        value = math.floor(value + 0.5)
+        rangeLabel:SetText(("Highlight range: %d yd"):format(value))
+        if ns.db.range ~= value then
+            ns.db.range = value
+            ns.apply()
+        end
+    end)
+
     local groups = {
-        ["Gathering & objects"] = { x = 16, y = -98 },
-        ["Trainers & travel"] = { x = 16, y = -214 },
-        ["Vendors & repairs"] = { x = 285, y = -98 },
-        ["Other services"] = { x = 285, y = -271 },
+        ["Gathering & objects"] = { x = 16, y = -142 },
+        ["Trainers & travel"] = { x = 16, y = -267 },
+        ["Vendors & repairs"] = { x = 285, y = -142 },
+        ["Other services"] = { x = 285, y = -315 },
     }
     for label, loc in pairs(groups) do
         local heading = menu:CreateFontString(nil, "ARTWORK", "GameFontNormal")
@@ -64,6 +85,7 @@ local function createMenu()
         local key, label, group = entry[1], entry[2], groups[entry[4]]
         boxes[key] = makeCheckbox(menu, label, group.x, group.y, function(value)
             ns.db.categories[key] = value
+            if key == "questObject" then ns.refreshQuestObjects() end
             ns.apply()
         end)
         group.y = group.y - 21
@@ -71,7 +93,7 @@ local function createMenu()
     local footer = menu:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     footer:SetPoint("BOTTOMLEFT", 20, 16)
     footer:SetTextColor(0.65, 0.72, 0.68)
-    footer:SetText("Shows the native icon when WoW selects an eligible Interact target.")
+    footer:SetText("Maximum requested range. WoW controls which objects can be selected.")
 end
 
 function ns.toggleMenu()

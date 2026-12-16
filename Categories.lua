@@ -3,6 +3,7 @@ local _, ns = ...
 ns.categories = {
     { "herbs", "Herbs", true, "Gathering & objects" },
     { "ore", "Mining veins", true, "Gathering & objects" },
+    { "questObject", "Quest collectibles", false, "Gathering & objects" },
     { "mailbox", "Mailboxes", false, "Gathering & objects" },
     { "profession", "Profession trainers", false, "Trainers & travel" },
     { "class", "Class trainers", false, "Trainers & travel" },
@@ -141,7 +142,58 @@ local function field(entity, id, key)
     return id and entity and ns.read(entity.Get, id, key)
 end
 
+local questObjects, questNames = {}, {}
+
+local function objectiveName(text)
+    if type(text) ~= "string" then return end
+    return (text:gsub("%s*[:：]?%s*[%d]+%s*/%s*[%d]+%s*$", ""):gsub("^%s+", ""):gsub("%s+$", ""):lower())
+end
+
+function ns.refreshQuestObjects()
+    questObjects, questNames = {}, {}
+    local log = C_QuestLog
+    if not ns.db.categories.questObject or not log or not log.GetNumQuestLogEntries or not log.GetInfo then return end
+
+    local data = database()
+    for index = 1, log.GetNumQuestLogEntries() do
+        local quest = ns.read(log.GetInfo, index)
+        if quest and not quest.isHeader and quest.questID and not ns.read(log.IsComplete, quest.questID) then
+            local activeNames, finishedNames = {}, {}
+            for _, objective in ipairs(ns.read(log.GetQuestObjectives, quest.questID) or {}) do
+                local name = objectiveName(objective.text)
+                if name and name ~= "" and (objective.type == "item" or objective.type == "object") then
+                    if objective.finished then
+                        finishedNames[name] = true
+                    else
+                        activeNames[name] = true
+                        questNames[name] = true
+                    end
+                end
+            end
+
+            local objectives = field(data and data.Quest, quest.questID, "objectives")
+            for kind = 2, 3 do
+                for _, objective in pairs(objectives and objectives[kind] or {}) do
+                    local id = objective[1]
+                    local entity = kind == 2 and data.Object or data.Item
+                    local name = objectiveName(objective[2]) or objectiveName(field(entity, id, "name"))
+                    if id and (not name or not finishedNames[name] or activeNames[name]) then
+                        if kind == 2 then
+                            questObjects[id] = true
+                        else
+                            for _, objectID in ipairs(field(entity, id, "objectDrops") or {}) do
+                                questObjects[objectID] = true
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
 local function classifyObject(id, name, data)
+    if questObjects[id] or questNames[objectiveName(name)] then return "questObject" end
     if objects[id] then return objects[id] end
     local objectType = field(data and data.Object, id, "objectType")
     local gm = GatherMate2 and GatherMate2.nodeIDs

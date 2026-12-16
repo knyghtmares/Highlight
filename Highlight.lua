@@ -1,8 +1,16 @@
 local _, ns = ...
+local function extendedRange(value)
+    return function(db)
+        if db.range > ns.defaultRange then return value end
+    end
+end
+
 local settings = {
     { name = "SoftTargetInteract", value = "3" },
     { name = "SoftTargetInteractArc", value = "2", character = true },
-    { name = "SoftTargetInteractRange", value = "15", when = function(n) return n and n > 15 end },
+    { name = "SoftTargetInteractRange", value = function(db) return tostring(db.range) end },
+    { name = "SoftTargetInteractOnlyInRange", value = extendedRange("0") },
+    { name = "SoftTargetLowPriorityIcons", value = extendedRange("1") },
     { name = "graphicsOutlineMode", value = "1", when = function(n) return n == 0 end },
 }
 local iconSettings = {
@@ -12,6 +20,7 @@ local iconSettings = {
 local db, characterDB, pending
 local previousGUID, previousCategory, previousObject
 local currentCategory
+ns.minRange, ns.maxRange, ns.defaultRange = 1, 25, 15
 
 local function say(message) print("|cff94d5a5Highlight|r " .. message) end
 local function read(name)
@@ -68,7 +77,11 @@ end
 function ns.apply()
     if InCombatLockdown() then pending = true; return end
     pending = false
-    for _, setting in ipairs(settings) do applySetting(setting, db.enabled and setting.value or nil) end
+    for _, setting in ipairs(settings) do
+        local value = setting.value
+        if type(value) == "function" then value = value(db) end
+        applySetting(setting, db.enabled and value or nil)
+    end
     updateIcons(true)
 end
 
@@ -76,6 +89,7 @@ local driver = CreateFrame("Frame")
 driver:RegisterEvent("PLAYER_LOGIN")
 driver:RegisterEvent("PLAYER_SOFT_INTERACT_CHANGED")
 driver:RegisterEvent("PLAYER_REGEN_ENABLED")
+driver:RegisterEvent("QUEST_LOG_UPDATE")
 driver:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
         if type(NativeHerbHighlightDB) ~= "table" then NativeHerbHighlightDB = {} end
@@ -92,9 +106,15 @@ driver:SetScript("OnEvent", function(_, event)
         for _, entry in ipairs(ns.categories) do
             if db.categories[entry[1]] == nil then db.categories[entry[1]] = entry[3] end
         end
+        local range = tonumber(db.range) or ns.defaultRange
+        db.range = math.max(ns.minRange, math.min(ns.maxRange, math.floor(range + 0.5)))
         ns.db = db
+        ns.refreshQuestObjects()
         C_Timer.After(0, ns.apply)
         C_Timer.NewTicker(0.3, function() updateIcons(false) end)
+    elseif event == "QUEST_LOG_UPDATE" and db then
+        ns.refreshQuestObjects()
+        updateIcons(true)
     elseif event == "PLAYER_REGEN_ENABLED" and db then
         if pending then ns.apply() else updateIcons(true) end
     elseif db then
@@ -115,6 +135,7 @@ SlashCmdList.HIGHLIGHT = function(input)
         say(pending and "Settings will update after combat." or (db.enabled and "Enabled." or "Disabled."))
     elseif command == "status" then
         say((db.enabled and "Enabled" or "Disabled") .. " | Current category: " .. (currentCategory or "unrecognized or no target"))
+        say(("Requested highlight range: %d yd"):format(db.range))
         for _, setting in ipairs(settings) do say(setting.name .. " = " .. (read(setting.name) or "unavailable")) end
         for _, setting in ipairs(iconSettings) do say(setting.name .. " = " .. (read(setting.name) or "unavailable")) end
     else
